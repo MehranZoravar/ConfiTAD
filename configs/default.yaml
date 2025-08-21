@@ -1,0 +1,54 @@
+project_name: ConfiTAD
+
+# Dataset controls
+paths:
+  data_root: "dataset"
+  dataset_name: "pasta"         # or "screws"
+  outputs_dir: "outputs"
+
+data:
+  image_size: 224
+  batch_size: 64
+  num_workers: 0
+  calib_fraction: 0.2
+
+  # Augmentation controls
+  augment_ref_copies: 0        # 0 = no offline copies; >0 = each train/good image is repeated this many times with strong aug
+  augment:
+    enable: true               # on-the-fly augmentation for reference (train/good) loader
+    hflip_p: 0.5
+    rotation_deg: 10
+    affine_deg: 5
+    translate: 0.05            # 5% translation
+    color_jitter: [0.10, 0.10, 0.10, 0.05]  # brightness, contrast, saturation, hue
+
+# Model controls
+model:
+  backbones:                     # you can add/remove; all from timm
+    - "swin_base_patch4_window7_224"
+    - "vit_base_patch16_224"
+    - "deit_base_patch16_224"
+    - "resnet50"
+    - "adv_inception_v3"
+    - "efficientnetv2_l"
+  pretrained: true
+  device: "auto"                 # "auto" | "cpu" | "cuda"
+  ensemble_mode: "mean"          # "mean" | "max" | "concat_knn"
+
+# Training controls
+training:
+  enable: false            # set true to train an adapter
+  mode: "svdd"             # "svdd" (Deep SVDD-style adapter) or ignore
+  epochs: 5
+  lr: 1e-4
+  weight_decay: 1e-4
+  adapter_dim: 256         # MLP bottleneck after backbone features
+  save_dir: "outputs/checkpoints"
+
+
+# Conformal hyperparameters
+conformal:
+  alpha: 0.1                     # 90% coverage (1 - alpha)
+  knn_k: 1
+  distance: "cosine"             # "cosine" | "euclidean"
+  seed: 42
