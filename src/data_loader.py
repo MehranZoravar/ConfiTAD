@@ -83,7 +83,6 @@ class AugmentedCopiesDataset(Dataset):
         base_idx = idx % len(self.paths)
         p = self.paths[base_idx]
         img = Image.open(p).convert("RGB")
-        # Every access applies a fresh stochastic transform
         img = self.transform(img)
         return img, f"{p}#aug{idx//len(self.paths)}"
 
@@ -125,16 +124,13 @@ def build_dataloaders(
     aug_cfg = augment_cfg or {}
     strong_tfm = make_strong_transform(image_size, aug_cfg) if aug_cfg.get("enable", True) else eval_tfm
 
-    # Reference (train/good) — with optional augmentation strategy
-    ref_ds_core = ImagePathsDataset(train_good_split, strong_tfm)  # on-the-fly aug by default
+    ref_ds_core = ImagePathsDataset(train_good_split, strong_tfm)
     if augment_ref_copies and augment_ref_copies > 0:
-        # Add N stochastic copies per image (offline-style densification)
         ref_aug_ds = AugmentedCopiesDataset(train_good_split, n_copies=augment_ref_copies, transform=strong_tfm)
         ref_ds = ConcatDataset([ref_ds_core, ref_aug_ds])
     else:
         ref_ds = ref_ds_core
 
-    # Calibration & Test — deterministic
     calib_ds = ImagePathsDataset(calib_good_split, eval_tfm)
     test_good_ds = ImagePathsDataset(test_good, eval_tfm)
     test_bad_ds  = ImagePathsDataset(test_bad,  eval_tfm)

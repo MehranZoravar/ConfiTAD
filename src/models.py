@@ -61,9 +61,9 @@ class EmbeddingModel(nn.Module):
                 p.requires_grad = False
 
     def forward(self, x):
-        z = self.backbone(x)                 # [B, D]
+        z = self.backbone(x)
         if self.adapter is not None:
-            z = self.adapter(z)              # [B, D']
+            z = self.adapter(z)
         return z
 
 # ----------------- Training utilities -----------------
@@ -107,10 +107,10 @@ def deep_svdd_train(
         feats_list = []
         for x, _ in train_loader:
             x = x.to(device, non_blocking=True)
-            z = model(x)                    # passes through backbone -> adapter
+            z = model(x)
             feats_list.append(z)
-        Z = torch.cat(feats_list, dim=0)     # [N, adapter_dim]
-        c = Z.mean(dim=0).detach()           # [adapter_dim]
+        Z = torch.cat(feats_list, dim=0)
+        c = Z.mean(dim=0).detach()
     c = c.to(device)
 
     optim = torch.optim.AdamW(adapter.parameters(), lr=lr, weight_decay=weight_decay)
@@ -121,7 +121,7 @@ def deep_svdd_train(
         n = 0
         for x, _ in train_loader:
             x = x.to(device, non_blocking=True)
-            z = model(x)                    # [B, adapter_dim]
+            z = model(x)
             loss = ((z - c) ** 2).sum(dim=1).mean()
             optim.zero_grad()
             loss.backward()

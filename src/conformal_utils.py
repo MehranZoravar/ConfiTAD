@@ -1,4 +1,3 @@
-# src/conformal_utils.py
 from __future__ import annotations
 
 import numpy as np
@@ -35,12 +34,11 @@ def knn_scores(Q: np.ndarray, R: np.ndarray, k: int = 1, metric: str = "cosine")
     """
     if Q.size == 0 or R.size == 0:
         return np.array([])
-    D = pairwise(Q, R, metric=metric)                  # [Nq, Nr]
+    D = pairwise(Q, R, metric=metric)
     k = max(1, min(k, D.shape[1]))
-    # Take k smallest distances per row (without full sort for speed)
     idx = np.argpartition(D, kth=range(k), axis=1)[:, :k]
     rows = np.arange(D.shape[0])[:, None]
-    knn = D[rows, idx]                                  # [Nq, k]
+    knn = D[rows, idx]
     return knn.mean(axis=1)
 
 def fit_threshold(calib_scores: np.ndarray, alpha: float) -> float:
@@ -51,10 +49,8 @@ def fit_threshold(calib_scores: np.ndarray, alpha: float) -> float:
     if calib_scores.size == 0:
         return float("inf")
     try:
-        # numpy >= 1.22
         return float(np.quantile(calib_scores, 1.0 - alpha, method="higher"))
     except TypeError:
-        # numpy < 1.22 fallback
         return float(np.quantile(calib_scores, 1.0 - alpha, interpolation="higher"))
 
 # ---------- Conformal p-values & voting ----------
@@ -69,7 +65,7 @@ def p_values_from_scores(test_scores: np.ndarray, calib_scores: np.ndarray) -> n
         return np.array([])
     calib_sorted = np.sort(calib_scores)
     n = calib_sorted.shape[0]
-    idxs = np.searchsorted(calib_sorted, test_scores, side="left")  # first idx where calib >= s
+    idxs = np.searchsorted(calib_sorted, test_scores, side="left")
     counts = n - idxs
     return (counts + 1) / (n + 1)
 
@@ -89,13 +85,13 @@ def vote(pred_matrix: np.ndarray, mode: str = "majority", weights=None, tie_brea
     if mode == "weighted":
         if weights is None:
             weights = np.ones((pred_matrix.shape[0],), dtype=float)
-        w = np.asarray(weights, dtype=float).reshape(-1, 1)  # [M,1]
-        scores = (pred_matrix * w).sum(axis=0)                # [N]
+        w = np.asarray(weights, dtype=float).reshape(-1, 1)
+        scores = (pred_matrix * w).sum(axis=0)
         half = 0.5 * float(w.sum())
         ens = (scores > half).astype(int)
         ties = (scores == half)
     else:
-        votes = pred_matrix.sum(axis=0)                       # [N]
+        votes = pred_matrix.sum(axis=0)
         half = 0.5 * pred_matrix.shape[0]
         ens = (votes > half).astype(int)
         ties = (votes == half)

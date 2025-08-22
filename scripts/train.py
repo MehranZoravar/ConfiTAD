@@ -9,7 +9,6 @@ sys.path.insert(0, str(ROOT / "src"))
 from data_loader import build_dataloaders
 from models import build_embedders, get_device, deep_svdd_train
 
-
 def main(cfg_path: str):
     cfg = yaml.safe_load(open(cfg_path, "r"))
 

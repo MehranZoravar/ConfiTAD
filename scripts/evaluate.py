@@ -116,7 +116,7 @@ def main(cfg_path: str):
     y_true = np.array([0]*len(good_ens) + [1]*len(bad_ens))
     y_pred = np.concatenate([good_ens, bad_ens]) if y_true.size else np.array([])
 
-    # AUROC (using mean scores for reporting)
+    # AUROC
     mean_good_scores = np.stack([per_model[n]["good_scores"] for n in names], axis=1).mean(axis=1) if names else np.array([])
     mean_bad_scores  = np.stack([per_model[n]["bad_scores"]  for n in names], axis=1).mean(axis=1) if names else np.array([])
     all_scores = np.concatenate([mean_good_scores, mean_bad_scores]) if y_true.size else np.array([])

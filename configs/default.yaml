@@ -2,7 +2,7 @@ project_name: ConfiTAD
 
 # Dataset controls
 paths:
-  data_root: "/Users/mehranzoravar/PycharmProjects/ConfiTAD/src/dataset"
+  data_root: "dataset"
   dataset_name: "pasta"         # or "screws"
   outputs_dir: "outputs"
 
@@ -36,25 +36,24 @@ model:
 
 # Training controls
 training:
-  enable: false            # set true to train an adapter
+  enable: true            # set true to train an adapter
   mode: "svdd"             # "svdd" (Deep SVDD-style adapter) or ignore
-  epochs: 5
+  epochs: 50
   lr: 1e-4
   weight_decay: 1e-4
-  adapter_dim: 256         # MLP bottleneck after backbone features
+  adapter_dim: 256
   save_dir: "outputs/checkpoints"
 
 # Ensemble voting controls
 voting:
-  enable: true                # turn on p-value voting
+  enable: true                # set true to use p-value voting
   mode: "weighted"            # "majority" | "weighted"
   weights: null               # e.g., [1.0, 1.0, 0.5] (same length as backbones) or null for equal
   tie_breaker: "positive_if_any"  # "negative" | "positive_if_any"
 
-
 # Conformal hyperparameters
 conformal:
-  alpha: 0.5                     # 90% coverage (1 - alpha)
+  alpha: 0.5
   knn_k: 1
-  distance: "cosine"             # "cosine" | "euclidean"
+  distance: "euclidean"             # "cosine" | "euclidean"
   seed: 42
