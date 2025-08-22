@@ -7,7 +7,7 @@ from pathlib import Path
 
 def get_device(name: str) -> torch.device:
     if name == "auto":
-        return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        return torch.device("mps" if torch.cuda.is_available() else "cpu")
     return torch.device(name)
 
 @dataclass
@@ -91,20 +91,27 @@ def deep_svdd_train(
 ):
     """
     Train an SVDD adapter on nominal data only. Objective:
-    minimize || adapter(backbone(x)) - c ||^2 where c is the center of initial embeddings.
+    minimize || adapter(backbone(x)) - c ||^2 where c is a center in the *adapter* space.
     """
     backbone = spec.model
     backbone.eval()
     for p in backbone.parameters():
         p.requires_grad = False
 
-    # initial center c from frozen backbone
-    with torch.no_grad():
-        feats, _ = extract_embeddings(backbone, train_loader, device)
-        c = feats.mean(dim=0).to(device)     # [D]
-
+    # Build adapter + combined embedding model
     adapter = SVDDAdapter(spec.feat_dim, hidden_dim=adapter_dim).to(device)
-    model = EmbeddingModel(backbone, adapter, freeze_backbone=True).to(device)
+    model = EmbeddingModel(backbone, adapter=adapter, freeze_backbone=True).to(device)
+
+    # ---- compute center in the ADAPTER space ----
+    with torch.no_grad():
+        feats_list = []
+        for x, _ in train_loader:
+            x = x.to(device, non_blocking=True)
+            z = model(x)                    # passes through backbone -> adapter
+            feats_list.append(z)
+        Z = torch.cat(feats_list, dim=0)     # [N, adapter_dim]
+        c = Z.mean(dim=0).detach()           # [adapter_dim]
+    c = c.to(device)
 
     optim = torch.optim.AdamW(adapter.parameters(), lr=lr, weight_decay=weight_decay)
 
@@ -114,7 +121,7 @@ def deep_svdd_train(
         n = 0
         for x, _ in train_loader:
             x = x.to(device, non_blocking=True)
-            z = model(x)                     # [B, d]
+            z = model(x)                    # [B, adapter_dim]
             loss = ((z - c) ** 2).sum(dim=1).mean()
             optim.zero_grad()
             loss.backward()
@@ -124,7 +131,12 @@ def deep_svdd_train(
         print(f"[SVDD][{spec.name}] epoch {epoch}/{epochs} loss={total / max(n,1):.6f}")
 
     save_path.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"adapter_state": adapter.state_dict(), "center": c.detach().cpu(), "feat_dim": spec.feat_dim}, save_path)
+    torch.save(
+        {"adapter_state": adapter.state_dict(),
+         "center": c.detach().cpu(),
+         "feat_dim": adapter_dim},
+        save_path
+    )
     print(f"[SVDD] Saved adapter → {save_path}")
 
 def maybe_load_adapter(spec: EmbedderSpec, ckpt_path: Path, device: torch.device) -> EmbeddingModel:

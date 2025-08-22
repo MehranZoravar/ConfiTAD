@@ -1,17 +1,22 @@
 import argparse, yaml
 from pathlib import Path
+import sys
 import torch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
 
 from data_loader import build_dataloaders
 from models import build_embedders, get_device, deep_svdd_train
 
+
 def main(cfg_path: str):
     cfg = yaml.safe_load(open(cfg_path, "r"))
+
     device = get_device(cfg["model"]["device"])
     backbones = cfg["model"]["backbones"]
     pretrained = cfg["model"]["pretrained"]
 
-    # Load only the reference (nominal) loader; no aug copies needed (but on-the-fly aug is fine)
     train_loader, _, _, _ = build_dataloaders(
         data_root=cfg["paths"]["data_root"],
         dataset_name=cfg["paths"]["dataset_name"],

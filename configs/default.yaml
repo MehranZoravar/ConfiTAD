@@ -2,7 +2,7 @@ project_name: ConfiTAD
 
 # Dataset controls
 paths:
-  data_root: "dataset"
+  data_root: "/Users/mehranzoravar/PycharmProjects/ConfiTAD/src/dataset"
   dataset_name: "pasta"         # or "screws"
   outputs_dir: "outputs"
 
@@ -10,12 +10,13 @@ data:
   image_size: 224
   batch_size: 64
   num_workers: 0
+  pin_memory: false
   calib_fraction: 0.2
 
   # Augmentation controls
   augment_ref_copies: 0        # 0 = no offline copies; >0 = each train/good image is repeated this many times with strong aug
   augment:
-    enable: true               # on-the-fly augmentation for reference (train/good) loader
+    enable: false               # on-the-fly augmentation for reference (train/good) loader
     hflip_p: 0.5
     rotation_deg: 10
     affine_deg: 5
@@ -27,10 +28,8 @@ model:
   backbones:                     # you can add/remove; all from timm
     - "swin_base_patch4_window7_224"
     - "vit_base_patch16_224"
-    - "deit_base_patch16_224"
     - "resnet50"
-    - "adv_inception_v3"
-    - "efficientnetv2_l"
+    - "inception_v3.tf_adv_in1k"
   pretrained: true
   device: "auto"                 # "auto" | "cpu" | "cuda"
   ensemble_mode: "mean"          # "mean" | "max" | "concat_knn"
@@ -45,10 +44,17 @@ training:
   adapter_dim: 256         # MLP bottleneck after backbone features
   save_dir: "outputs/checkpoints"
 
+# Ensemble voting controls
+voting:
+  enable: true                # turn on p-value voting
+  mode: "weighted"            # "majority" | "weighted"
+  weights: null               # e.g., [1.0, 1.0, 0.5] (same length as backbones) or null for equal
+  tie_breaker: "positive_if_any"  # "negative" | "positive_if_any"
+
 
 # Conformal hyperparameters
 conformal:
-  alpha: 0.1                     # 90% coverage (1 - alpha)
+  alpha: 0.5                     # 90% coverage (1 - alpha)
   knn_k: 1
   distance: "cosine"             # "cosine" | "euclidean"
   seed: 42
